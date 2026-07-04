@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>虾规格计算器 - 每斤头数</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "苹方", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, #ffe6c2 0%, #ffd89a 100%);
+            min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px;
+        }
+        .calculator {
+            background: white; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px 25px; max-width: 420px; width: 100%;
+        }
+        .title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+        h1 { font-size: 24px; color: #d35400; margin: 0; }
+        .btn-reset-all {
+            background: #e67e22; border: 1px solid #e67e22; border-radius: 16px;
+            padding: 5px 14px; font-size: 14px; color: white; cursor: pointer; font-weight: bold;
+            transition: 0.2s; line-height: 1.4;
+        }
+        .btn-reset-all:hover { background: #d35400; border-color: #d35400; }
+        .input-group { margin-bottom: 18px; }
+        .input-row { display: flex; gap: 6px; align-items: center; }
+        .input-row input { flex: 1; }
+        .unit-select {
+            width: 72px; padding: 12px 4px; font-size: 15px; border: 2px solid #f0b27a;
+            border-radius: 12px; background: white; color: #34495e; outline: none; cursor: pointer; flex-shrink: 0;
+        }
+        .clear-btn {
+            background: white; border: 2px solid #f0b27a; border-radius: 50%;
+            width: 32px; height: 32px; font-size: 18px; font-weight: bold; line-height: 28px;
+            text-align: center; cursor: pointer; color: #f0b27a; flex-shrink: 0; padding: 0;
+            user-select: none; transition: 0.2s;
+        }
+        .clear-btn:hover { border-color: #e67e22; color: #e67e22; }
+        .clear-btn:active { transform: scale(0.95); }
+        label { display: block; color: #34495e; font-weight: bold; margin-bottom: 6px; font-size: 15px; }
+        input[type="number"] {
+            width: 100%; padding: 13px 12px; font-size: 16px; border: 2px solid #f0b27a;
+            border-radius: 12px; outline: none; transition: 0.3s; -moz-appearance: textfield;
+        }
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button { opacity: 0.5; }
+        input:focus { border-color: #e67e22; box-shadow: 0 0 0 3px rgba(230,126,34,0.2); }
+        .hint { font-size: 12px; color: #95a5a6; margin-top: 4px; }
+        .result-box {
+            background: #fef5e7; border-radius: 16px; padding: 20px; text-align: center;
+            margin-top: 5px; margin-bottom: 10px;
+        }
+        .result-number { font-size: 38px; font-weight: bold; color: #e67e22; line-height: 1.2; }
+        .result-unit { font-size: 18px; color: #2c3e50; }
+        .spec-tag {
+            display: inline-block; background: #e67e22; color: white; padding: 4px 14px;
+            border-radius: 20px; font-size: 14px; margin-top: 8px;
+        }
+        .average-info { font-size: 14px; color: #7f8c8d; margin-top: 8px; }
+        .footer-note { text-align: center; font-size: 12px; color: #bdc3c7; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="calculator">
+    <div class="title-row">
+        <h1>🦐 虾规格计算器</h1>
+        <button class="btn-reset-all" onclick="resetAll()">全部清空</button>
+    </div>
+
+    <div class="input-group">
+        <label for="totalWeight">📦 总重量</label>
+        <div class="input-row">
+            <input type="number" id="totalWeight" placeholder="例如 1000" step="any" inputmode="decimal">
+            <select id="weightUnit" class="unit-select">
+                <option value="g">克</option>
+                <option value="jin" selected>斤</option>
+                <option value="kg">公斤</option>
+            </select>
+            <button class="clear-btn" onclick="clearField('totalWeight')" title="清空总重量">✕</button>
+        </div>
+        <div class="hint">输入总重量并选择单位</div>
+    </div>
+
+    <div class="input-group">
+        <label for="totalCount">🔢 总数量（只）</label>
+        <div class="input-row">
+            <input type="number" id="totalCount" placeholder="例如 45" step="1" inputmode="numeric">
+            <button class="clear-btn" onclick="clearField('totalCount')" title="清空总数量">✕</button>
+        </div>
+        <div class="hint">这批虾一共有多少只</div>
+    </div>
+
+    <div class="input-group">
+        <label for="singleWeight">⚖️ 单只虾重量（克）</label>
+        <div class="input-row">
+            <input type="number" id="singleWeight" placeholder="留空则自动计算" step="any" inputmode="decimal">
+            <button class="clear-btn" onclick="clearField('singleWeight')" title="清空单只重量">✕</button>
+        </div>
+        <div class="hint">可手动输入，或由总重量÷总数自动得出</div>
+    </div>
+
+    <div class="result-box" id="resultBox" style="display: none;">
+        <div class="result-unit">每斤约</div>
+        <span class="result-number" id="headCountDisplay">--</span>
+        <span class="result-unit">头</span>
+        <div id="specTag"></div>
+        <div class="average-info" id="avgInfo"></div>
+    </div>
+
+    <div class="footer-note">1斤 = 500克 · 头数 = 500 ÷ 单只克重</div>
+</div>
+
+<script>
+    const unitToGram = { 'g': 1, 'jin': 500, 'kg': 1000 };
+    let isFilling = false; // 防止回填时触发单只重input事件
+
+    const totalWeightEl = document.getElementById('totalWeight');
+    const totalCountEl = document.getElementById('totalCount');
+    const singleWeightEl = document.getElementById('singleWeight');
+    const weightUnitEl = document.getElementById('weightUnit');
+    const resultBox = document.getElementById('resultBox');
+    const headCountDisplay = document.getElementById('headCountDisplay');
+    const specTagDiv = document.getElementById('specTag');
+    const avgInfoDiv = document.getElementById('avgInfo');
+
+    function clearField(id) {
+        document.getElementById(id).value = '';
+        if (id === 'singleWeight') {
+            isFilling = true;
+            update('clear-single');
+            isFilling = false;
+        } else {
+            update('clear-other');
+        }
+    }
+
+    function resetAll() {
+        totalWeightEl.value = '';
+        totalCountEl.value = '';
+        singleWeightEl.value = '';
+        weightUnitEl.value = 'jin';
+        resultBox.style.display = 'none';
+        headCountDisplay.innerText = '--';
+        specTagDiv.innerHTML = '';
+        avgInfoDiv.innerHTML = '';
+    }
+
+    function update(source = '') {
+        // 如果是总重/总数/单位变化（非单只重输入），则先清空单只重输入框和头数显示
+        if (source === 'total' || source === 'count' || source === 'unit' || source === 'clear-other') {
+            // 清空单只重量输入框
+            isFilling = true;
+            singleWeightEl.value = '';
+            isFilling = false;
+            // 头数显示清零
+            headCountDisplay.innerText = '--';
+        }
+
+        const totalWeight = parseFloat(totalWeightEl.value);
+        const totalCount = parseInt(totalCountEl.value, 10);
+        const singleWeightVal = parseFloat(singleWeightEl.value);
+        const unit = weightUnitEl.value;
+
+        let finalSingleWeight = null;
+
+        // 优先使用手动输入的单只重
+        if (!isNaN(singleWeightVal) && singleWeightVal > 0) {
+            finalSingleWeight = singleWeightVal;
+            avgInfoDiv.innerText = `手动输入单只重：${finalSingleWeight.toFixed(1)} 克`;
+        }
+        // 自动计算
+        else if (!isNaN(totalWeight) && totalWeight > 0 && !isNaN(totalCount) && totalCount > 0) {
+            const totalGrams = totalWeight * unitToGram[unit];
+            finalSingleWeight = totalGrams / totalCount;
+            avgInfoDiv.innerText = `自动计算：总重${totalGrams.toFixed(1)}克 ÷ ${totalCount}只 ≈ 单只${finalSingleWeight.toFixed(2)}克`;
+            // 回填到单只重量框
+            isFilling = true;
+            singleWeightEl.value = finalSingleWeight.toFixed(2);
+            isFilling = false;
+        } else {
+            resultBox.style.display = 'none';
+            return;
+        }
+
+        const headCount = 500 / finalSingleWeight;
+        headCountDisplay.innerText = headCount.toFixed(1);
+
+        let specText = '';
+        if (headCount <= 20) specText = '大规格（≤20头/斤）';
+        else if (headCount <= 30) specText = '中等规格（20-30头/斤）';
+        else specText = '小规格（>30头/斤）';
+        specTagDiv.innerHTML = `<span class="spec-tag">${specText}</span>`;
+        resultBox.style.display = 'block';
+    }
+
+    // 单只重量输入事件：如果有值，清空总重总数
+    singleWeightEl.addEventListener('input', function() {
+        if (isFilling) return;
+        const val = parseFloat(singleWeightEl.value);
+        if (!isNaN(val) && val > 0) {
+            totalWeightEl.value = '';
+            totalCountEl.value = '';
+        }
+        update('single');
+    });
+
+    // 总重、总数、单位变化事件，传入对应来源
+    totalWeightEl.addEventListener('input', () => update('total'));
+    totalCountEl.addEventListener('input', () => update('count'));
+    weightUnitEl.addEventListener('change', () => update('unit'));
+
+    // 初始清空
+    window.addEventListener('load', resetAll);
+</script>
+</body>
+</html>
